@@ -1,10 +1,17 @@
+import os
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+_DEFAULT_DATABASE_URL = (
+    "sqlite:////tmp/advanced_tools.db"
+    if os.environ.get("VERCEL")
+    else "sqlite:///./advanced_tools.db"
+)
 
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
-    database_url: str = "sqlite:///./advanced_tools.db"
+    database_url: str = _DEFAULT_DATABASE_URL
     model_provider: str = "mock"
     external_llm_api_key: str = ""
     external_llm_base_url: str = ""
