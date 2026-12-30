@@ -1,0 +1,276 @@
+name: CI/CD Pipeline
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*.*.*"]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  REGISTRY: ghcr.io
+  PYTHON_VERSION: "3.11"
+  NODE_VERSION: "20"
+
+jobs:
+  # ------------------------------------------------------------------
+  # 1. Secret Hygiene Check (matches README.md)
+  # ------------------------------------------------------------------
+  secret-hygiene:
+    name: Secret Hygiene Check
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Scan backend and frontend for hardcoded API keys
+        run: |
+          if grep -rnE "sk-[A-Za-z0-9]{20,}|AIza[0-9A-Za-z_-]{35}" backend/ frontend/ \
+            --exclude-dir=node_modules --exclude-dir=.venv --exclude-dir=dist --exclude-dir=__pycache__; then
+            echo "::error::Potential hardcoded API key detected!"
+            exit 1
+          fi
+          echo "Secret hygiene check passed."
+
+  # ------------------------------------------------------------------
+  # 2. Backend CI: Migrations (PostgreSQL 16), Unit Tests & CLI Smoke
+  # ------------------------------------------------------------------
+  backend-ci:
+    name: Backend CI (Python ${{ env.PYTHON_VERSION }} + Postgres 16)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: advanced_tools
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U postgres -d advanced_tools"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=5
+    env:
+      DATABASE_URL: postgresql+psycopg://postgres:postgres@localhost:5432/advanced_tools
+      MODEL_PROVIDER: mock
+      MAX_STEPS_PER_RUN: "5"
+      TOKEN_BUDGET_PER_RUN: "1000"
+      DEFAULT_TOOL_TIMEOUT_SEC: "5.0"
+      MAX_RETRY_ATTEMPTS: "3"
+      RETRY_BASE_DELAY_SEC: "0.05"
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: backend/pyproject.toml
+
+      - name: Install backend dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e .
+
+      - name: Compile-check Python sources
+        run: python -m compileall -q app tests migrations
+
+      - name: Run Alembic migrations against PostgreSQL 16
+        run: alembic upgrade head
+
+      - name: Run test suite
+        run: pytest -v
+
+      - name: Verify CLI workflows (dry-run, approve, rate-limit demo)
+        run: |
+          python -m app.cli --dry-run
+          python -m app.cli --approve
+          python -m app.cli --rate-limit-demo
+
+  # ------------------------------------------------------------------
+  # 3. Frontend CI: TypeScript Check & Vite Production Build
+  # ------------------------------------------------------------------
+  frontend-ci:
+    name: Frontend CI (Node ${{ env.NODE_VERSION }})
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: TypeScript type check
+        run: npx tsc --noEmit
+
+      - name: Build production bundle
+        env:
+          VITE_API_BASE_URL: http://localhost:8000/api/v1
+        run: npm run build
+
+      - name: Upload built frontend dist artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend-dist
+          path: frontend/dist
+          retention-days: 7
+
+  # ------------------------------------------------------------------
+  # 4. Container Build, Compose Smoke Test & GHCR Publish
+  # ------------------------------------------------------------------
+  docker-build-and-publish:
+    name: Docker Build, Smoke Test & Publish
+    runs-on: ubuntu-latest
+    needs: [secret-hygiene, backend-ci, frontend-ci]
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      image_prefix: ${{ steps.meta.outputs.image_prefix }}
+      image_tag: ${{ steps.meta.outputs.image_tag }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Compute lowercase image coordinates
+        id: meta
+        run: |
+          REPO_LOWER=$(echo "${{ github.repository }}" | tr '[:upper:]' '[:lower:]' | sed 's/-*$//')
+          SHORT_SHA="${GITHUB_SHA::7}"
+          echo "image_prefix=${{ env.REGISTRY }}/${REPO_LOWER}" >> "$GITHUB_OUTPUT"
+          echo "image_tag=sha-${SHORT_SHA}" >> "$GITHUB_OUTPUT"
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GitHub Container Registry
+        if: github.event_name == 'push'
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Extract backend image metadata
+        id: backend-meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ steps.meta.outputs.image_prefix }}-backend
+          tags: |
+            type=ref,event=branch
+            type=semver,pattern={{version}}
+            type=sha,prefix=sha-
+
+      - name: Extract frontend image metadata
+        id: frontend-meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ steps.meta.outputs.image_prefix }}-frontend
+          tags: |
+            type=ref,event=branch
+            type=semver,pattern={{version}}
+            type=sha,prefix=sha-
+
+      - name: Build (and push on main/tag) backend image
+        uses: docker/build-push-action@v6
+        with:
+          context: ./backend
+          target: production
+          push: ${{ github.event_name == 'push' }}
+          tags: ${{ steps.backend-meta.outputs.tags }}
+          labels: ${{ steps.backend-meta.outputs.labels }}
+          cache-from: type=gha,scope=backend
+          cache-to: type=gha,mode=max,scope=backend
+
+      - name: Build (and push on main/tag) frontend image
+        uses: docker/build-push-action@v6
+        with:
+          context: ./frontend
+          target: production
+          build-args: |
+            VITE_API_BASE_URL=http://localhost:8000/api/v1
+          push: ${{ github.event_name == 'push' }}
+          tags: ${{ steps.frontend-meta.outputs.tags }}
+          labels: ${{ steps.frontend-meta.outputs.labels }}
+          cache-from: type=gha,scope=frontend
+          cache-to: type=gha,mode=max,scope=frontend
+
+      - name: Smoke-test full stack with Docker Compose
+        run: |
+          docker compose up -d --build --wait
+          echo "Checking backend health..."
+          curl -fsS http://localhost:8000/api/v1/health | grep -q '"status":"ok"'
+          echo "Checking registered tools..."
+          curl -fsS http://localhost:8000/api/v1/tools | grep -q 'issue_refund_credit'
+          echo "Checking dry-run API execution..."
+          curl -fsS -X POST http://localhost:8000/api/v1/runs \
+            -H "Content-Type: application/json" \
+            -d '{"goal":"Process refund for customer CUST-1001","dry_run":true}' \
+            | grep -q '"status":"succeeded"'
+          echo "Checking frontend health and HTML..."
+          curl -fsS http://localhost:5173/healthz | grep -q 'ok'
+          curl -fsS http://localhost:5173/ | grep -q 'Topic 11'
+          echo "All Compose smoke checks passed."
+
+      - name: Dump Docker Compose logs on failure
+        if: failure()
+        run: docker compose logs --no-color
+
+      - name: Tear down Docker Compose stack
+        if: always()
+        run: docker compose down -v
+
+  # ------------------------------------------------------------------
+  # 5. Production Deployment (main pushes and version tags only)
+  # ------------------------------------------------------------------
+  deploy-production:
+    name: Deploy to Production
+    runs-on: ubuntu-latest
+    needs: [docker-build-and-publish]
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
+    environment: production
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - name: Trigger production deployment hook
+        env:
+          DEPLOY_WEBHOOK_URL: ${{ secrets.DEPLOY_WEBHOOK_URL }}
+          BACKEND_IMAGE: ${{ needs.docker-build-and-publish.outputs.image_prefix }}-backend:${{ needs.docker-build-and-publish.outputs.image_tag }}
+          FRONTEND_IMAGE: ${{ needs.docker-build-and-publish.outputs.image_prefix }}-frontend:${{ needs.docker-build-and-publish.outputs.image_tag }}
+        run: |
+          echo "Published backend image:  ${BACKEND_IMAGE}"
+          echo "Published frontend image: ${FRONTEND_IMAGE}"
+          if [ -n "${DEPLOY_WEBHOOK_URL}" ]; then
+            curl -fsS -X POST "${DEPLOY_WEBHOOK_URL}" \
+              -H "Content-Type: application/json" \
+              -d "{\"backend_image\":\"${BACKEND_IMAGE}\",\"frontend_image\":\"${FRONTEND_IMAGE}\"}"
+            echo "Deployment webhook triggered successfully."
+          else
+            echo "::notice::DEPLOY_WEBHOOK_URL secret is not configured; images are published and ready for deployment."
+          fi

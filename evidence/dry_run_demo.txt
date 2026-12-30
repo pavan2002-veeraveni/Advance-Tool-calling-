@@ -1,0 +1,114 @@
+{
+  "run_id": "run_3686db9afce9",
+  "status": "succeeded",
+  "dry_run": true,
+  "diff": [
+    {
+      "step_index": 2,
+      "tool_name": "issue_refund_credit",
+      "action_digest": "cab75cd1dfeff9c1e0c629dfb94ec9dd89dfd5bceb41db1580e084b0fe7ccfa1",
+      "effect": "SKIPPED_DRY_RUN",
+      "proposed_args": {
+        "quote_id": "QT-INV-9001",
+        "customer_id": "CUST-1001",
+        "refund_amount": 50.0,
+        "currency": "USD"
+      }
+    }
+  ],
+  "refund_ledger_count": 0,
+  "trace": [
+    {
+      "seq": 1,
+      "event": "model_plan",
+      "tool": "mock_provider",
+      "status": "ok",
+      "payload": {
+        "steps_proposed": 3,
+        "tokens_used": 70
+      }
+    },
+    {
+      "seq": 2,
+      "event": "rate_limit",
+      "tool": "lookup_customer_account",
+      "status": "allowed",
+      "payload": {
+        "remaining_tokens": 4.0
+      }
+    },
+    {
+      "seq": 3,
+      "event": "tool_call",
+      "tool": "lookup_customer_account",
+      "status": "succeeded",
+      "payload": {
+        "input_bindings": {},
+        "args": {
+          "customer_id": "CUST-1001"
+        },
+        "output": {
+          "customer_id": "CUST-1001",
+          "name": "Asha Rao",
+          "tier": "gold",
+          "last_invoice_id": "INV-9001",
+          "last_invoice_amount": 200.0
+        }
+      }
+    },
+    {
+      "seq": 4,
+      "event": "rate_limit",
+      "tool": "calculate_refund_quote",
+      "status": "allowed",
+      "payload": {
+        "remaining_tokens": 4.0
+      }
+    },
+    {
+      "seq": 5,
+      "event": "tool_call",
+      "tool": "calculate_refund_quote",
+      "status": "succeeded",
+      "payload": {
+        "input_bindings": {
+          "customer_id": "$step_0.customer_id",
+          "invoice_id": "$step_0.last_invoice_id",
+          "invoice_amount": "$step_0.last_invoice_amount",
+          "tier": "$step_0.tier"
+        },
+        "args": {
+          "customer_id": "CUST-1001",
+          "invoice_id": "INV-9001",
+          "invoice_amount": 200.0,
+          "tier": "gold"
+        },
+        "output": {
+          "quote_id": "QT-INV-9001",
+          "customer_id": "CUST-1001",
+          "invoice_id": "INV-9001",
+          "refund_amount": 50.0,
+          "currency": "USD"
+        }
+      }
+    },
+    {
+      "seq": 6,
+      "event": "dry_run_skip",
+      "tool": "issue_refund_credit",
+      "status": "skipped_dry_run",
+      "payload": {
+        "step_index": 2,
+        "tool_name": "issue_refund_credit",
+        "action_digest": "cab75cd1dfeff9c1e0c629dfb94ec9dd89dfd5bceb41db1580e084b0fe7ccfa1",
+        "effect": "SKIPPED_DRY_RUN",
+        "proposed_args": {
+          "quote_id": "QT-INV-9001",
+          "customer_id": "CUST-1001",
+          "refund_amount": 50.0,
+          "currency": "USD"
+        }
+      }
+    }
+  ]
+}

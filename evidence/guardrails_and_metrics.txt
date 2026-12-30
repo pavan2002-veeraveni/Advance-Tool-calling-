@@ -1,0 +1,15 @@
+=== Topic 11 Guardrails & Measurements Evidence ===
+[STEP_LIMIT] rejected: Plan exceeds max steps (10 > 5)
+[TOKEN_BUDGET] rejected: Input exceeds token budget (1600 > 1000)
+[RETRY] attempt=1 backoff_sec=0.05 error=Upstream payment gateway 503 (attempt 1)
+[RETRY] attempt=2 backoff_sec=0.1 error=Upstream payment gateway 503 (attempt 2)
+[VALIDATION_QUARANTINE] blocked: Output validation failed for 'issue_refund_credit' (quarantined): 'refund_id' is a required property
+[TIMEOUT] fired in 1.047s (tool sleep=2.0s, limit=1.0s): Tool timed out after 1.0s
+
+=== Measurement Summary ===
+tool_calls_succeeded=7
+retries_recorded=2
+guardrail_failures=2
+guardrail_rejections=2
+avg_tool_latency_ms=28.15
+refund_ledger_entries=1

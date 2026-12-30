@@ -1,0 +1,10 @@
+=== Task 1: Tool Contract Verification Evidence ===
+- lookup_customer_account v1.0.0 | side_effect=False | timeout=2.0s | idempotency_required=False | rate_limit=5 cap, 1.0/s
+- calculate_refund_quote v1.0.0 | side_effect=False | timeout=2.0s | idempotency_required=False | rate_limit=5 cap, 1.0/s
+- issue_refund_credit v1.0.0 | side_effect=True | timeout=1.0s | idempotency_required=True | rate_limit=2 cap, 0.5/s
+
+[VALID_INPUT] lookup_customer_account({'customer_id': 'CUST-1001'}) -> PASS
+[INVALID_INPUT] rejected -> Invalid arguments for 'lookup_customer_account': 'X' is too short
+[UNALLOWLISTED_TOOL] rejected -> Unknown or unallowlisted tool: 'unregistered_shell_exec'
+[INVALID_CONTRACT] rejected -> Tool 'bad_timeout' must declare timeout_sec > 0.
+[CANONICAL_DIGEST] sha256=cab75cd1dfeff9c1e0c629dfb94ec9dd89dfd5bceb41db1580e084b0fe7ccfa1

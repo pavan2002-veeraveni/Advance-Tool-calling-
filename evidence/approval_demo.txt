@@ -1,0 +1,148 @@
+{
+  "run_id": "run_c7dbcb345d83",
+  "status": "succeeded",
+  "dry_run": false,
+  "diff": [],
+  "refund_ledger_count": 1,
+  "trace": [
+    {
+      "seq": 1,
+      "event": "model_plan",
+      "tool": "mock_provider",
+      "status": "ok",
+      "payload": {
+        "steps_proposed": 3,
+        "tokens_used": 70
+      }
+    },
+    {
+      "seq": 2,
+      "event": "rate_limit",
+      "tool": "lookup_customer_account",
+      "status": "allowed",
+      "payload": {
+        "remaining_tokens": 4.0
+      }
+    },
+    {
+      "seq": 3,
+      "event": "tool_call",
+      "tool": "lookup_customer_account",
+      "status": "succeeded",
+      "payload": {
+        "input_bindings": {},
+        "args": {
+          "customer_id": "CUST-1001"
+        },
+        "output": {
+          "customer_id": "CUST-1001",
+          "name": "Asha Rao",
+          "tier": "gold",
+          "last_invoice_id": "INV-9001",
+          "last_invoice_amount": 200.0
+        }
+      }
+    },
+    {
+      "seq": 4,
+      "event": "rate_limit",
+      "tool": "calculate_refund_quote",
+      "status": "allowed",
+      "payload": {
+        "remaining_tokens": 4.0
+      }
+    },
+    {
+      "seq": 5,
+      "event": "tool_call",
+      "tool": "calculate_refund_quote",
+      "status": "succeeded",
+      "payload": {
+        "input_bindings": {
+          "customer_id": "$step_0.customer_id",
+          "invoice_id": "$step_0.last_invoice_id",
+          "invoice_amount": "$step_0.last_invoice_amount",
+          "tier": "$step_0.tier"
+        },
+        "args": {
+          "customer_id": "CUST-1001",
+          "invoice_id": "INV-9001",
+          "invoice_amount": 200.0,
+          "tier": "gold"
+        },
+        "output": {
+          "quote_id": "QT-INV-9001",
+          "customer_id": "CUST-1001",
+          "invoice_id": "INV-9001",
+          "refund_amount": 50.0,
+          "currency": "USD"
+        }
+      }
+    },
+    {
+      "seq": 6,
+      "event": "approval_check",
+      "tool": "issue_refund_credit",
+      "status": "blocked",
+      "payload": {
+        "step_index": 2,
+        "required_digest": "cab75cd1dfeff9c1e0c629dfb94ec9dd89dfd5bceb41db1580e084b0fe7ccfa1",
+        "args": {
+          "quote_id": "QT-INV-9001",
+          "customer_id": "CUST-1001",
+          "refund_amount": 50.0,
+          "currency": "USD"
+        }
+      }
+    },
+    {
+      "seq": 7,
+      "event": "approval_decision",
+      "tool": "approval_gate",
+      "status": "approved",
+      "payload": {
+        "step_index": 2,
+        "action_digest": "cab75cd1dfeff9c1e0c629dfb94ec9dd89dfd5bceb41db1580e084b0fe7ccfa1",
+        "actor": "cli_operator",
+        "note": "Approved via CLI flag"
+      }
+    },
+    {
+      "seq": 8,
+      "event": "rate_limit",
+      "tool": "issue_refund_credit",
+      "status": "allowed",
+      "payload": {
+        "remaining_tokens": 1.0
+      }
+    },
+    {
+      "seq": 9,
+      "event": "tool_call",
+      "tool": "issue_refund_credit",
+      "status": "succeeded",
+      "payload": {
+        "input_bindings": {
+          "quote_id": "$step_1.quote_id",
+          "customer_id": "$step_1.customer_id",
+          "refund_amount": "$step_1.refund_amount",
+          "currency": "$step_1.currency"
+        },
+        "args": {
+          "quote_id": "QT-INV-9001",
+          "customer_id": "CUST-1001",
+          "refund_amount": 50.0,
+          "currency": "USD"
+        },
+        "output": {
+          "refund_id": "RF-0001",
+          "quote_id": "QT-INV-9001",
+          "customer_id": "CUST-1001",
+          "refund_amount": 50.0,
+          "currency": "USD",
+          "status": "credited"
+        }
+      }
+    }
+  ]
+}

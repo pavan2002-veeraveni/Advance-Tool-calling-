@@ -1,0 +1,5 @@
+--- Rate Limit Demo (capacity=2) ---
+Call 1: allowed=True remaining=1.0 retry_after=0.0s
+Call 2: allowed=True remaining=0.0 retry_after=0.0s
+Call 3: allowed=False remaining=0.0 retry_after=2.0s
+Call 4: allowed=False remaining=0.0 retry_after=2.0s
