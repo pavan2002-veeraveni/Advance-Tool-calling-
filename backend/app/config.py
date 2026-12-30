@@ -1,4 +1,5 @@
 import os
+from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 _DEFAULT_DATABASE_URL = (
@@ -12,6 +13,17 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
     database_url: str = _DEFAULT_DATABASE_URL
+
+    @field_validator("database_url", mode="after")
+    @classmethod
+    def normalize_database_url(cls, value: str) -> str:
+        # Neon / Vercel Postgres supply postgres:// or postgresql:// URLs;
+        # normalize to psycopg v3 dialect installed by this project.
+        if value.startswith("postgres://"):
+            return "postgresql+psycopg://" + value[len("postgres://"):]
+        if value.startswith("postgresql://"):
+            return "postgresql+psycopg://" + value[len("postgresql://"):]
+        return value
     model_provider: str = "mock"
     external_llm_api_key: str = ""
     external_llm_base_url: str = ""

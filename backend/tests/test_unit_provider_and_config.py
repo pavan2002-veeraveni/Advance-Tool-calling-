@@ -70,3 +70,16 @@ class TestSettingsConfig:
         assert cfg.token_budget_per_run == 2500
         assert cfg.model_provider == "mock"
         assert cfg.external_llm_api_key == ""
+
+    @pytest.mark.parametrize(
+        "raw_url,expected",
+        [
+            ("postgres://u:p@host/db?sslmode=require", "postgresql+psycopg://u:p@host/db?sslmode=require"),
+            ("postgresql://u:p@host/db?sslmode=require", "postgresql+psycopg://u:p@host/db?sslmode=require"),
+            ("postgresql+psycopg://u:p@host/db", "postgresql+psycopg://u:p@host/db"),
+            ("sqlite:///./local.db", "sqlite:///./local.db"),
+        ],
+    )
+    def test_normalizes_postgres_url_to_psycopg3(self, raw_url, expected):
+        cfg = Settings(_env_file=None, database_url=raw_url)
+        assert cfg.database_url == expected
