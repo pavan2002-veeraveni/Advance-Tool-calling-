@@ -125,14 +125,16 @@ export default function App() {
     refreshMeta();
   }, []);
 
-  const loadRun = async (id: string) => {
+  const loadRun = async (id: string, preserveError = false) => {
     try {
       const [runData, traceData] = await Promise.all([api.getRun(id), api.getTrace(id)]);
       setActiveRun(runData);
       setTrace(traceData);
       await refreshMeta();
     } catch (err: any) {
-      setError(err.message || "Failed to load run details");
+      if (!preserveError) {
+        setError(err.message || "Failed to load run details");
+      }
     }
   };
 
@@ -172,7 +174,7 @@ export default function App() {
       }
     } catch (err: any) {
       setError(err.message || "Execution failed");
-      await loadRun(activeRun.id);
+      await loadRun(activeRun.id, true);
     } finally {
       setBusy(null);
     }
@@ -192,7 +194,7 @@ export default function App() {
       }
     } catch (err: any) {
       setError(err.message || "Failed to approve and execute step");
-      await loadRun(activeRun.id);
+      await loadRun(activeRun.id, true);
     } finally {
       setBusy(null);
     }
@@ -214,9 +216,9 @@ export default function App() {
     }
   };
 
-  const pendingApproval = trace.find(
-    (t) => t.event_type === "approval_check" && t.status === "blocked"
-  );
+  const pendingApproval = [...trace]
+    .reverse()
+    .find((t) => t.event_type === "approval_check" && t.status === "blocked");
 
   const executionsByStep = useMemo(() => {
     const map: Record<number, any> = {};

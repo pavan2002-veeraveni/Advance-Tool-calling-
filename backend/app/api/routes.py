@@ -98,6 +98,8 @@ def create_run(req: CreateRunRequest, db: Session = Depends(get_db)):
         return _serialize_run(db, run)
     except (BudgetExceededError, StepLimitExceededError, ToolContractError) as exc:
         raise HTTPException(status_code=400, detail=str(exc))
+    except ToolTimeoutError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
     except RateLimitExceededError as exc:
         raise HTTPException(status_code=429, detail=str(exc), headers={"Retry-After": str(exc.retry_after)})
 

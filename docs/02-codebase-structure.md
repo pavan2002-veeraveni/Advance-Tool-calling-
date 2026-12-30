@@ -48,10 +48,10 @@ advanced-tools-app/
 │       └── test_qa_comprehensive.py    # 14 extended QA, concurrency, API & CLI E2E tests
 ├── frontend/
 │   ├── .dockerignore                   # Excludes node_modules, dist, local envs
-│   ├── Dockerfile                      # Multi-stage node:20-alpine -> nginx-unprivileged
+│   ├── Dockerfile                      # Multi-stage node:22-alpine -> nginx-unprivileged
 │   ├── nginx.conf                      # SPA fallback, gzip, security headers & /healthz
 │   ├── index.html                      # HTML entry with Inter & JetBrains Mono fonts
-│   ├── package.json                    # React 18, TypeScript 5.5, Vite 5.4 dependencies
+│   ├── package.json                    # React 18, TypeScript 5.5, Vite 8.4 dependencies
 │   ├── package-lock.json               # Deterministic dependency lockfile for npm ci
 │   ├── tsconfig.json                   # Strict TypeScript config scoped to ./node_modules/@types
 │   └── src/
@@ -101,7 +101,7 @@ advanced-tools-app/
 | File | Responsibility |
 |---|---|
 | `backend/Dockerfile` | Multi-stage build with `builder`, optional `dev` (`--reload`), and default `production` target running as non-root `appuser` (UID `10001`) with a stdlib Python `HEALTHCHECK`. |
-| `frontend/Dockerfile` | Multi-stage build with `deps` (`npm ci`), optional `dev` (HMR), `builder` (`tsc && vite build` with `VITE_API_BASE_URL` build arg), and default `production` target using `nginxinc/nginx-unprivileged:1.27-alpine` on port `5173`. |
+| `frontend/Dockerfile` | Multi-stage build with `deps` (`npm ci`), optional `dev` (HMR), `builder` (`tsc && vite build` with `VITE_API_BASE_URL` build arg), and default `production` target using `node:22-alpine` → `nginxinc/nginx-unprivileged:1.27-alpine` on port `5173`. |
 | `frontend/nginx.conf` | Configures SPA fallback (`try_files`), `/healthz` readiness endpoint, gzip compression, security headers (`nosniff`, `DENY`, `strict-origin-when-cross-origin`), and 1-year immutable asset caching. |
 | `docker-compose.yml` | Composes `db` (`postgres:16-alpine` + `pgdata` volume), `backend` (auto-runs `alembic upgrade head` before `uvicorn`), and `frontend` with `service_healthy` dependency gates. |
 | `.github/workflows/ci-cd.yml` | Unified 5-job pipeline: `secret-hygiene`, `backend-ci` (Postgres 16), `frontend-ci`, `docker-build-and-publish` (Buildx + Compose smoke test + GHCR push), and `deploy-production`. |

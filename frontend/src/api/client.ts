@@ -7,7 +7,12 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   });
   if (!res.ok) {
     const err = await res.json().catch(() => ({ detail: res.statusText }));
-    throw new Error(err.detail || `HTTP ${res.status}`);
+    const detail = Array.isArray(err.detail)
+      ? err.detail.map((d: any) => d.msg || JSON.stringify(d)).join("; ")
+      : typeof err.detail === "string"
+        ? err.detail
+        : undefined;
+    throw new Error(detail || `HTTP ${res.status}`);
   }
   return res.json();
 }

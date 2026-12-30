@@ -3,7 +3,7 @@
 ## 1. Prerequisites
 
 - **Python**: `3.10+` (verified locally on Python `3.13.15`; Docker uses `python:3.11-slim`)
-- **Node.js**: `18+` (verified locally on Node `v24.13.0` / npm `11.21.3`; Docker uses `node:20-alpine`)
+- **Node.js**: `20.19+` or `22+` (verified locally on Node `v24.13.0` / npm `11.21.3`; Docker & CI use `node:22-alpine` / Node `22`)
 - **Docker & Docker Compose** *(optional, for containerized deployment)*: Docker Engine / Desktop running
 
 ## 2. Local Development (Without Docker)
