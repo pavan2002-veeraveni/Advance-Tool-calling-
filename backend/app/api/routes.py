@@ -35,10 +35,10 @@ class CreateRunRequest(BaseModel):
 
 
 class ApprovalRequest(BaseModel):
-    step_index: int
-    action_digest: str
-    actor: str = "operator@local"
-    note: str | None = None
+    step_index: int = Field(..., ge=0)
+    action_digest: str = Field(..., min_length=1, max_length=128)
+    actor: str = Field(default="operator@local", min_length=1, max_length=128)
+    note: str | None = Field(default=None, max_length=1000)
 
 
 @router.get("/health")
