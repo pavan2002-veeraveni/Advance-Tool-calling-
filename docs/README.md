@@ -8,6 +8,7 @@ This application demonstrates production-minded tool execution: strict JSON Sche
 
 | Document | Contents |
 |---|---|
+| [PROJECT_DOCUMENTATION.md](PROJECT_DOCUMENTATION.md) | **Complete standalone assessor document** (overview, requirements mapping, planning, architecture, data model/API, function calling, guardrails, setup, testing, evidence, limitations, 300-word reflection & checklist) |
 | [01-system-design.md](01-system-design.md) | Architecture diagram, execution sequence, run state machine, database ER schema, security & guardrail design, and key architectural decisions |
 | [02-codebase-structure.md](02-codebase-structure.md) | Complete folder tree and file-by-file module reference for backend, frontend, Docker, CI/CD, and evidence artifacts |
 | [03-implementation-details.md](03-implementation-details.md) | Deep walkthrough of Tasks 1–5, all 6 guardrails, REST API specification, ORM models, environment configuration, and frontend design system |
