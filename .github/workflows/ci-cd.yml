@@ -44,7 +44,7 @@ jobs:
   # 2. Backend CI: Migrations (PostgreSQL 16), Unit Tests & CLI Smoke
   # ------------------------------------------------------------------
   backend-ci:
-    name: Backend CI (Python ${{ env.PYTHON_VERSION }} + Postgres 16)
+    name: Backend CI (Python 3.11 + Postgres 16)
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -106,7 +106,7 @@ jobs:
   # 3. Frontend CI: TypeScript Check & Vite Production Build
   # ------------------------------------------------------------------
   frontend-ci:
-    name: Frontend CI (Node ${{ env.NODE_VERSION }})
+    name: Frontend CI (Node 20)
     runs-on: ubuntu-latest
     defaults:
       run:
