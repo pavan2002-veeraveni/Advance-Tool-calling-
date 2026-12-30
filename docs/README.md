@@ -12,7 +12,8 @@ This application demonstrates production-minded tool execution: strict JSON Sche
 | [02-codebase-structure.md](02-codebase-structure.md) | Complete folder tree and file-by-file module reference for backend, frontend, Docker, CI/CD, and evidence artifacts |
 | [03-implementation-details.md](03-implementation-details.md) | Deep walkthrough of Tasks 1–5, all 6 guardrails, REST API specification, ORM models, environment configuration, and frontend design system |
 | [04-execution-guide.md](04-execution-guide.md) | Local setup (Windows/Linux/macOS), CLI command reference, Docker Compose production deployment, CI/CD pipeline stages, and troubleshooting |
-| [05-testing-and-results.md](05-testing-and-results.md) | Test strategy, full catalog of 19 automated test cases, build verification, live evidence & metrics summary, QA defect fixes, and 100-point rubric scorecard |
+| [05-testing-and-results.md](05-testing-and-results.md) | Test strategy, build verification, live evidence & metrics summary, QA defect fixes, and 100-point rubric scorecard |
+| [06-test-cases-matrix.md](06-test-cases-matrix.md) | Formal QA test case matrix mapping all 92 automated unit, integration, concurrency, security, API, and CLI test cases |
 
 ## Quick Links
 
@@ -46,7 +47,7 @@ This application demonstrates production-minded tool execution: strict JSON Sche
 
 ## Key Status Snapshot
 
-- **Backend Automated Tests**: `20 passed, 0 failed` (`pytest -v`)
+- **Backend Automated Tests**: `92 passed, 0 failed` (`pytest -v` across 7 test modules)
 - **Frontend Production Build**: `tsc && vite build` passed cleanly (`0` errors)
 - **Secret Hygiene Scan**: `43` files scanned, `0` hardcoded API key matches (`PASS`)
 - **Database Migrations**: Alembic `0001_initial_schema` verified (`alembic upgrade head`)

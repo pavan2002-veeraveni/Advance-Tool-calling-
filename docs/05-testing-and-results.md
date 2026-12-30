@@ -49,7 +49,7 @@ Testing validates the full contract from unit level through persistence, concurr
 |---|---|---|
 | Python syntax compilation | `python -m compileall -q app tests migrations` | Passed |
 | Database schema migration | `alembic upgrade head` (clean SQLite DB) | Passed |
-| Backend test suite | `pytest -v` | **20 passed, 0 failed** (`19.70s`) |
+| Backend test suite | `pytest -v` | **92 passed, 0 failed** (`17.80s` across 7 modules; see [06-test-cases-matrix.md](06-test-cases-matrix.md)) |
 | Frontend typecheck & bundle | `npm run build` (`tsc && vite build`) | Passed (`393ms`, CSS `20.08 kB`, JS `167.27 kB`, `0` npm vulns) |
 | Live backend server | `GET http://127.0.0.1:8000/api/v1/health` | `200` `{"status":"ok"}` |
 | Live frontend server | `GET http://127.0.0.1:5173/` | `200` (updated UI verified) |
